@@ -5038,8 +5038,9 @@ function probeBudgetLent(trigger) {
   return trigger === 'word' ? probeBudget : null;
 }
 
-// #6115: the plain reading takes a `${…}` as text up to its first `}` and scans no command in it; where a quote or a
-// nested `${` comes before that `}`, it can look for bash's close within NESTED_CLOSE_WINDOW instead (tokenize, #6899).
+// #6115: the plain reading takes a `${…}` as text up to its first `}` and scans no command in it, unless a quote or a
+// nested `${` comes before that `}`: then it looks for bash's close within NESTED_CLOSE_WINDOW and, where it finds one,
+// scans the commands in the word (tokenize, #6899).
 // A `${…}` whose text
 // before that `}` holds a quote, a backslash or a backtick (`${x:-'}'}`, where the quoted `}` does not end it), a `$(`, a
 // `<(` or a `>(` (`${x-$(cat .env)}`, `${x-<(cat .env)}`), or another `${` (`${x-${y} #}`, which ends at the second `}`),
