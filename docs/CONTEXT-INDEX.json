@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "count": 327,
+  "count": 329,
   "classes": {
     "ARCH": 1,
     "CI": 2,
@@ -19,7 +19,7 @@
     "PROHIB": 10,
     "RELEASE-NOTES": 31,
     "RULESET": 61,
-    "SEAM": 54,
+    "SEAM": 56,
     "SESSION": 9,
     "WAVE": 5,
     "WORKSTREAM": 5,
@@ -124,7 +124,7 @@
     {
       "id": "GSD-RESEARCH.MODULE.research-provider",
       "klass": "GSD-RESEARCH",
-      "value": "single source of truth PROVIDER_WATERFALL (docs Context7->Ref->Jina->websearch; web Exa->Tavily->Perplexity->Brave->Serply->websearch; scrape Firecrawl->Jina); planResearch returns cache-hits+fetch-plan; classifyConfidence stamps HIGH|MEDIUM|LOW by provider AUTHORITY + verification EVIDENCE (HIGH requires code-computed ground-truth corroboration e.g. legitimacyVerdict OK; provider authority alone caps at MEDIUM; SLOP caps at LOW); Firecrawl is scrape-only (not in the docs or web legs)"
+      "value": "single source of truth PROVIDER_WATERFALL (docs Context7->Ref->Jina->websearch; web Exa->Tavily->Perplexity->Brave->Serply->WebRouter->websearch; scrape Firecrawl->Jina); planResearch returns cache-hits+fetch-plan; classifyConfidence stamps HIGH|MEDIUM|LOW by provider AUTHORITY + verification EVIDENCE (HIGH requires code-computed ground-truth corroboration e.g. legitimacyVerdict OK; provider authority alone caps at MEDIUM; SLOP caps at LOW); Firecrawl is scrape-only (not in the docs or web legs)"
     },
     {
       "id": "GSD-RESEARCH.MODULE.research-store",
@@ -134,7 +134,7 @@
     {
       "id": "GSD-RESEARCH.PROVIDER.availability",
       "klass": "GSD-RESEARCH",
-      "value": "config flags brave_search/exa_search/firecrawl/tavily_search/ref_search/perplexity/jina/serply_search (env <X>_API_KEY or ~/.gsd/<x>_api_key); context7/jina/websearch always available; planResearch falls through waterfall to websearch terminal"
+      "value": "config flags brave_search/exa_search/firecrawl/tavily_search/ref_search/perplexity/jina/serply_search (env <X>_API_KEY or ~/.gsd/<x>_api_key), webrouter_search (no key; opt-in only); context7/jina/websearch always available; planResearch falls through waterfall to websearch terminal"
     },
     {
       "id": "LEARNING.prompt-budget.boundary-gap",
@@ -1337,6 +1337,16 @@
       "value": "GateVerdict / GateResult (src/gate-verdict.cts) is the single value a check gate module returns; only the command router formats it (ADR-5057 §4, #5139)"
     },
     {
+      "id": "SEAM.git-commit-timeout.enforced-by",
+      "klass": "SEAM",
+      "value": "test:tests/git-commit-timeout.property.test.cjs"
+    },
+    {
+      "id": "SEAM.git-commit-timeout.owns",
+      "klass": "SEAM",
+      "value": "commitTimeoutMs / isValidCommitTimeoutMs (src/git-commit-timeout.cts) own the rule and default for git.commit_timeout_ms (#5231) at the module boundary only; the pointer below enforces that boundary, and tests/commands.platform.test.cjs and tests/commit-files-pathspec.test.cjs exercise the commit sites without enforcing the SEAM"
+    },
+    {
       "id": "SEAM.git-query-readonly-seam.enforced-by",
       "klass": "SEAM",
       "value": "test:tests/git-base-branch.test.cjs"
@@ -1439,12 +1449,12 @@
     {
       "id": "SEAM.project-context.enforced-by",
       "klass": "SEAM",
-      "value": "test:tests/project-context.test.cjs"
+      "value": "lint-rule:no-raw-root-resolution"
     },
     {
       "id": "SEAM.project-context.owns",
       "klass": "SEAM",
-      "value": "Project Context Module — resolveProjectContext, legacyDispatchCwd, walkUpForPlanning; the only code that resolves which root a process acts in (projectRoot, planningRoot, worktreeRoot, repoRoot, gitCommonDir, isLinkedWorktree, provenance) (ADR-4908, #6043)"
+      "value": "Project Context Module — resolveProjectContext, walkUpForPlanning; the only code that resolves which root a process acts in (projectRoot, planningRoot, worktreeRoot, repoRoot, gitCommonDir, isLinkedWorktree, provenance) (ADR-4908, #6043)"
     },
     {
       "id": "SEAM.runtime-descriptor-owner.enforced-by",

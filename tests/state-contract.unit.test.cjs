@@ -367,10 +367,17 @@ describe('state contract — Phase Status Module consumers (#5060)', () => {
     assert.strictEqual(statusFor(tmpDir, 'Deferred — v2'), PHASE_STATUS.PENDING);
   });
 
-  test('mapsCompletedWithoutTrailingEToPending', (t) => {
+  test('mapsCompletedToComplete (#6170: the one spelling variant the reader accepts)', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    assert.strictEqual(statusFor(tmpDir, 'Completed'), PHASE_STATUS.PENDING);
+    assert.strictEqual(statusFor(tmpDir, 'Completed'), PHASE_STATUS.COMPLETE);
+    assert.strictEqual(statusFor(tmpDir, 'COMPLETED - signed off'), PHASE_STATUS.COMPLETE);
+  });
+
+  test('(control) mapsCompletenessToPending (a word that merely begins with Complete is not the token)', (t) => {
+    const tmpDir = createTempProject();
+    t.after(() => cleanup(tmpDir));
+    assert.strictEqual(statusFor(tmpDir, 'Completeness pending'), PHASE_STATUS.PENDING);
   });
 });
 
@@ -631,6 +638,28 @@ describe('state contract — checkbox fallback', () => {
     writeCheckboxRoadmap(tmpDir, ['- [ ] **Phase 1: Foo** - no state.md at all']);
     const snapshot = buildStateContract(stubProjectContext(tmpDir), fixedDeps());
     assert.strictEqual(snapshot.phases[0].status, PHASE_STATUS.PENDING);
+  });
+
+  test('fallbackTreatsYamlNullCurrentPhaseAsAbsentAndFallsBackToBody (#7010)', (t) => {
+    for (const spelling of ['null', '~']) {
+      const noBodyDir = createTempProject();
+      t.after(() => cleanup(noBodyDir));
+      writeState(noBodyDir, ["gsd_state_version: '1.0'", 'status: planning', `current_phase: ${spelling}`]);
+      writeCheckboxRoadmap(noBodyDir, ['- [ ] **Phase 2: Bar** - active']);
+      const noBodySnapshot = buildStateContract(stubProjectContext(noBodyDir), fixedDeps());
+      assert.strictEqual(noBodySnapshot.phases[0].status, PHASE_STATUS.PENDING);
+
+      const bodyFallbackDir = createTempProject();
+      t.after(() => cleanup(bodyFallbackDir));
+      writeState(
+        bodyFallbackDir,
+        ["gsd_state_version: '1.0'", 'status: executing', `current_phase: ${spelling}`],
+        ['# Project State', '', '**Current Phase:** 2'],
+      );
+      writeCheckboxRoadmap(bodyFallbackDir, ['- [ ] **Phase 2: Bar** - active']);
+      const fallbackSnapshot = buildStateContract(stubProjectContext(bodyFallbackDir), fixedDeps());
+      assert.strictEqual(fallbackSnapshot.phases[0].status, PHASE_STATUS.IN_PROGRESS);
+    }
   });
 
   test('doesNotTreatPlanCheckboxAsAPhase', (t) => {
