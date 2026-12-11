@@ -1209,6 +1209,15 @@ describe('regressions: #6899 — a quote inside a nested ${…} must not end the
       else assertAllowed(result, label);
     });
   }
+  // The verdicts above no longer show the window, so the plain reading's look for the later close is pinned on
+  // tokenize: within the window it finds the later close and queues the text after the first `}`, one past it it does not.
+  test('the plain reading finds the later close within the window: limit-1 and limit do, limit+1 does not (control)', () => {
+    const { tokenize } = require(HOOK_PATH);
+    for (const [label, pad, found] of [['limit-1', 2033, true], ['limit', 2034, true], ['limit+1', 2035, false]]) {
+      const cmd = padded(pad);
+      assert.equal(tokenize(cmd).nested.includes(cmd.slice(cmd.indexOf('}') + 1)), found, label);
+    }
+  });
 
   test('property: a secret read after the nested expansion is blocked for every secret name', () => {
     fc.assert(
