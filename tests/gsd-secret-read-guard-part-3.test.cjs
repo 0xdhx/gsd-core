@@ -1428,13 +1428,13 @@ describe('gsd-secret-read-guard: a command or a quoted `}` inside a `${…}` (#6
     ['a `$( )` in the word', 'echo ${x-$(cat .env)}'],
     ['a backtick span in the word', 'echo ${x-`cat .env`}'],
     ['an unquoted operator word', '${x-cat .env}', true],
-    ['a read after a single-quoted `}` in the word', "echo ${x:-'}'}; cat .env #'"],
-    ['a read after a double-quoted `}` in the word', ': ${foo:-"}"}; cat .env'],
-    ['a read after a `${ #…}` holding a quoted `}`', "echo ${ #'}'} & cat .env"],
+    ['a read after a single-quoted `}` in the word', "echo ${x:-'}'}; cat .env #'", true],
+    ['a read after a double-quoted `}` in the word', ': ${foo:-"}"}; cat .env', true],
+    ['a read after a `${ #…}` holding a quoted `}`', "echo ${ #'}'} & cat .env", true],
     ['a read on the line after a `${ … }` holding `((`', 'echo ${ (( "${ <<E ; }" ) }\ncat .env', true],
     ['a `<( )` in the word', 'echo ${x-<(cat .env)}'],
     ['a `>( )` in the word', 'echo ${x->(cat .env)}'],
-    ['a read after the `}` of a nested `${…}`', 'echo ${x-${y} #}; cat .env'],
+    ['a read after the `}` of a nested `${…}`', 'echo ${x-${y} #}; cat .env', true],
     ['a read after a backslash-escaped `}` in the word', 'echo ${x:-\\} #}; cat .env'],
     ['a `$( )` in the word of a `${…}` after a plain one', 'echo ${HOME}; echo ${x-$(cat .env)}'],
     ['a `$( )` on the line after the `${` that opens the word', 'echo ${x-\n$(cat .env)}'],
@@ -1487,7 +1487,7 @@ describe('gsd-secret-read-guard: a command or a quoted `}` inside a `${…}` (#6
     }), OPTIONS);
   });
 
-  test('property: a quoted `}` does not end the expansion, so the read after the real end is scanned', () => {
+  test('property: a quoted `}` does not end the expansion, so the read after the real end is scanned (control)', () => {
     fc.assert(fc.property(WORD, WORD, fc.constantFrom("'", '"'), (a, b, q) => {
       const word = `${q}${a}}${b}${q}`;
       const plain = `echo \${x:-${word}}`;
@@ -1691,9 +1691,9 @@ describe('gsd-secret-read-guard: hooks.secret_read_exempt (#4432)', () => {
     const tagLine = `cat <<} mv a b ; cat <<\${' } ${pq} #'`;
     assertBlocked(run(bash(tagLine)), 'a line the heredoc readings read another way (control)', { tool: 'Bash', path: p });
     // #6560: the plain reading takes `#}` as a comment and judges the line read-only; bash reads `${x #}` as one tag
-    // and runs the `mv`, as the brace-tag heredoc reading does.
-    assertBlocked(run(bash(`cat ${pq} <<\${x #}; mv /tmp/a /tmp/b; cat ${pq}`)), 'a mv after a `${x #}` heredoc tag (#6560)', { tool: 'Bash', path: p });
-    assertBlocked(run(bash(`cat ${pq} <<\${x #}; mv /tmp/a ${pq}; cat ${pq}`)), 'a mv onto the listed file after a `${x #}` heredoc tag (#6560)', { tool: 'Bash', path: p });
+    // and runs the `mv`, as the brace-tag heredoc reading does. The guard has denied both since #7076 (control).
+    assertBlocked(run(bash(`cat ${pq} <<\${x #}; mv /tmp/a /tmp/b; cat ${pq}`)), 'a mv after a `${x #}` heredoc tag (#6560) (control)', { tool: 'Bash', path: p });
+    assertBlocked(run(bash(`cat ${pq} <<\${x #}; mv /tmp/a ${pq}; cat ${pq}`)), 'a mv onto the listed file after a `${x #}` heredoc tag (#6560) (control)', { tool: 'Bash', path: p });
   });
 
   // #5267: the grammar scan does not grant the exemption. It reads a heredoc
